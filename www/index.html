@@ -412,6 +412,23 @@
             </div>
           </div>
 
+          <!-- Five Daily Prayers Card on Dashboard -->
+          <div class="glass-card rounded-3xl p-5 sm:p-6 border border-emerald-500/25 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <span class="w-10 h-10 rounded-2xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center">
+                  <i data-lucide="moon-star" class="w-5 h-5"></i>
+                </span>
+                <div>
+                  <h3 class="text-base sm:text-lg font-black text-white">الصلوات الخمس</h3>
+                  <p class="text-xs text-slate-400">أتمّ الصلوات الخمس اليوم لتحصل على <span class="text-emerald-300 font-bold">+25 نقطة</span> مكافأة إضافية</p>
+                </div>
+              </div>
+              <span id="dash-prayers-count" class="px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-xs font-black text-emerald-300 tabular-nums">0 / 5 صلوات</span>
+            </div>
+            <div id="dash-prayers-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5"></div>
+          </div>
+
           <!-- Quick Actions & Today's Checklist Snapshot -->
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
             <!-- Quick PS5 Daily Check-in from Dashboard -->
@@ -899,6 +916,20 @@
             <input id="time-mindset" type="time" class="px-3 py-1.5 rounded-xl bg-black/40 border border-white/10 text-xs font-bold text-white" />
             <input id="enable-time-mindset" type="checkbox" class="w-4 h-4 accent-cyan-500" />
           </div>
+
+          <div class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-400/25 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <label for="enable-time-prayers" class="text-xs font-extrabold text-emerald-300">تذكير الصلوات الخمس</label>
+              <input id="enable-time-prayers" type="checkbox" class="w-4 h-4 accent-emerald-500" />
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
+              <label class="flex items-center justify-between gap-1 bg-black/30 px-2 py-1.5 rounded-xl"><span>الفجر</span><input id="time-prayer-fajr" type="time" class="bg-transparent text-white font-bold w-20 text-left" /></label>
+              <label class="flex items-center justify-between gap-1 bg-black/30 px-2 py-1.5 rounded-xl"><span>الظهر</span><input id="time-prayer-dhuhr" type="time" class="bg-transparent text-white font-bold w-20 text-left" /></label>
+              <label class="flex items-center justify-between gap-1 bg-black/30 px-2 py-1.5 rounded-xl"><span>العصر</span><input id="time-prayer-asr" type="time" class="bg-transparent text-white font-bold w-20 text-left" /></label>
+              <label class="flex items-center justify-between gap-1 bg-black/30 px-2 py-1.5 rounded-xl"><span>المغرب</span><input id="time-prayer-maghrib" type="time" class="bg-transparent text-white font-bold w-20 text-left" /></label>
+              <label class="flex items-center justify-between gap-1 bg-black/30 px-2 py-1.5 rounded-xl"><span>العشاء</span><input id="time-prayer-isha" type="time" class="bg-transparent text-white font-bold w-20 text-left" /></label>
+            </div>
+          </div>
         </div>
 
         <button type="button" id="btn-test-notification" class="spring-btn w-full py-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-sm font-extrabold text-cyan-300 flex items-center justify-center gap-2">
@@ -976,6 +1007,14 @@
         { id: 'plank', name: 'تمرين البلانك لمدة 60 ثانية', muscle: 'عضلات الجذع والبطن والكتفين', icon: 'shield', hasTimer: true }
       ];
 
+      const PRAYERS = [
+        { id: 'fajr', name: 'صلاة الفجر', points: 15, defaultTime: '05:00' },
+        { id: 'dhuhr', name: 'صلاة الظهر', points: 10, defaultTime: '11:45' },
+        { id: 'asr', name: 'صلاة العصر', points: 10, defaultTime: '14:25' },
+        { id: 'maghrib', name: 'صلاة المغرب', points: 10, defaultTime: '16:40' },
+        { id: 'isha', name: 'صلاة العشاء', points: 10, defaultTime: '18:00' }
+      ];
+
       const DEFAULT_CHESS_MILESTONES = [
         { id: 'elo_400', elo: 400, points: 100, achieved: false, custom: false },
         { id: 'elo_500', elo: 500, points: 150, achieved: false, custom: false },
@@ -1019,6 +1058,14 @@
             detox: false,
             fear: false
           },
+          prayers: {
+            fajr: false,
+            dhuhr: false,
+            asr: false,
+            maghrib: false,
+            isha: false
+          },
+          prayersBonusAwarded: false,
           winsLog: [],
           ps5Target: 2550,
           ps5Currency: '₪',
@@ -1031,6 +1078,14 @@
             ps5Enabled: true,
             mindsetTime: '10:00',
             mindsetEnabled: true,
+            prayersEnabled: true,
+            prayerTimes: {
+              fajr: '05:00',
+              dhuhr: '11:45',
+              asr: '14:25',
+              maghrib: '16:40',
+              isha: '18:00'
+            },
             lastTriggered: {}
           }
         };
@@ -1056,7 +1111,8 @@
             ...def,
             ...parsed,
             mentalHabits: { ...def.mentalHabits, ...(parsed.mentalHabits || {}) },
-            notificationPrefs: { ...def.notificationPrefs, ...(parsed.notificationPrefs || {}) }
+            prayers: { ...def.prayers, ...(parsed.prayers || {}) },
+            notificationPrefs: { ...def.notificationPrefs, ...(parsed.notificationPrefs || {}), prayerTimes: { ...def.notificationPrefs.prayerTimes, ...((parsed.notificationPrefs && parsed.notificationPrefs.prayerTimes) || {}) } }
           };
           if (!Array.isArray(merged.monthlyDays) || merged.monthlyDays.length !== 30) {
             merged.monthlyDays = Array(30).fill(false);
@@ -1078,6 +1134,8 @@
             merged.dailyFitnessAwarded = false;
             merged.chessPlayedToday = false;
             merged.mentalHabits = { detox: false, fear: false };
+            merged.prayers = { fajr: false, dhuhr: false, asr: false, maghrib: false, isha: false };
+            merged.prayersBonusAwarded = false;
           }
           return merged;
         } catch (e) {
@@ -1318,6 +1376,24 @@
         fearBtn.textContent = state.mentalHabits.fear ? 'مكتمل ✓' : '+20';
         fearBtn.className = `text-xs font-extrabold ${state.mentalHabits.fear ? 'text-emerald-400' : 'text-violet-400'}`;
 
+        // Prayers grid on dashboard
+        const prayersDone = PRAYERS.filter(p => !!state.prayers[p.id]).length;
+        document.getElementById('dash-prayers-count').textContent = `${prayersDone} / 5 صلوات`;
+        const pGrid = document.getElementById('dash-prayers-grid');
+        pGrid.innerHTML = PRAYERS.map(p => {
+          const done = !!state.prayers[p.id];
+          return `
+            <button type="button" data-prayer-id="${p.id}" class="spring-btn p-3 rounded-2xl border text-center transition-all ${done ? 'bg-gradient-to-br from-emerald-500/25 to-teal-500/15 border-emerald-400/50 text-white shadow-md shadow-emerald-500/15' : 'bg-white/5 hover:bg-white/10 border-white/10 text-slate-300'}">
+              <div class="flex items-center justify-center gap-1.5 mb-1">
+                <i data-lucide="${done ? 'check-circle-2' : 'circle'}" class="w-4 h-4 ${done ? 'text-emerald-400' : 'text-slate-500'}"></i>
+                <span class="text-xs font-extrabold">${p.name}</span>
+              </div>
+              <span class="text-[10px] font-bold ${done ? 'text-emerald-300' : 'text-slate-400'}">+${p.points} نقطة</span>
+            </button>
+          `;
+        }).join('');
+        if (window.lucide) lucide.createIcons({ nodes: [pGrid] });
+
         const chessBtn = document.getElementById('dash-chess-play-status');
         chessBtn.textContent = state.chessPlayedToday ? 'مكتمل ✓' : '+15';
         chessBtn.className = `text-xs font-extrabold ${state.chessPlayedToday ? 'text-emerald-400' : 'text-amber-400'}`;
@@ -1538,6 +1614,11 @@
         document.getElementById('enable-time-ps5').checked = !!state.notificationPrefs.ps5Enabled;
         document.getElementById('time-mindset').value = state.notificationPrefs.mindsetTime || '10:00';
         document.getElementById('enable-time-mindset').checked = !!state.notificationPrefs.mindsetEnabled;
+        document.getElementById('enable-time-prayers').checked = !!state.notificationPrefs.prayersEnabled;
+        PRAYERS.forEach(p => {
+          const el = document.getElementById(`time-prayer-${p.id}`);
+          if (el) el.value = (state.notificationPrefs.prayerTimes && state.notificationPrefs.prayerTimes[p.id]) || p.defaultTime;
+        });
       }
 
       function renderAll() {
@@ -1732,7 +1813,24 @@
           const perm = await LocalNotifications.requestPermissions();
           if (perm.display !== 'granted') return false;
 
-          await LocalNotifications.cancel({ notifications: [{ id: 101 }, { id: 102 }, { id: 103 }] });
+          try {
+            await LocalNotifications.createChannel({
+              id: 'ertaqi_reminders',
+              name: 'تذكيرات ارتقِ والصلوات',
+              description: 'إشعارات التمارين، الصلوات الخمس، وحصالة PS5',
+              importance: 5,
+              visibility: 1,
+              vibration: true
+            });
+          } catch (e) {}
+
+          await LocalNotifications.cancel({
+            notifications: [
+              { id: 101 }, { id: 102 }, { id: 103 },
+              { id: 201 }, { id: 202 }, { id: 203 }, { id: 204 }, { id: 205 }
+            ]
+          });
+
           const toSchedule = [];
           const prefs = state.notificationPrefs;
 
@@ -1747,6 +1845,7 @@
             const t = parseHM(prefs.fitnessTime, 18, 0);
             toSchedule.push({
               id: 101,
+              channelId: 'ertaqi_reminders',
               title: 'ارتقِ — تذكير التدريبات اليومية',
               body: 'حان وقت تمارينك الـ 7! خطوة صغيرة كل يوم تصنع نسخة لا تُهزم منك.',
               schedule: { on: { hour: t.hour, minute: t.minute }, repeats: true, allowWhileIdle: true }
@@ -1756,6 +1855,7 @@
             const t = parseHM(prefs.ps5Time, 21, 0);
             toSchedule.push({
               id: 102,
+              channelId: 'ertaqi_reminders',
               title: 'ارتقِ — حصالة PlayStation 5',
               body: 'كم حطيت مصاري اليوم لهدف الـ PS5؟ سجّل إيداعك الآن!',
               schedule: { on: { hour: t.hour, minute: t.minute }, repeats: true, allowWhileIdle: true }
@@ -1765,9 +1865,24 @@
             const t = parseHM(prefs.mindsetTime, 10, 0);
             toSchedule.push({
               id: 103,
+              channelId: 'ertaqi_reminders',
               title: 'ارتقِ — جرعة تحفيز وصفاء ذهن',
               body: MOTIVATIONAL_QUOTES[Math.floor(Math.random() * MOTIVATIONAL_QUOTES.length)],
               schedule: { on: { hour: t.hour, minute: t.minute }, repeats: true, allowWhileIdle: true }
+            });
+          }
+          if (prefs.prayersEnabled) {
+            PRAYERS.forEach((p, idx) => {
+              const tStr = (prefs.prayerTimes && prefs.prayerTimes[p.id]) || p.defaultTime;
+              const [defH, defM] = p.defaultTime.split(':').map(Number);
+              const t = parseHM(tStr, defH, defM);
+              toSchedule.push({
+                id: 201 + idx,
+                channelId: 'ertaqi_reminders',
+                title: `حان موعد ${p.name}`,
+                body: 'أقم صلاتك وسجّلها في تطبيق ارتقِ.',
+                schedule: { on: { hour: t.hour, minute: t.minute }, repeats: true, allowWhileIdle: true }
+              });
             });
           }
 
@@ -1812,6 +1927,17 @@
               body: MOTIVATIONAL_QUOTES[Math.floor(Math.random() * MOTIVATIONAL_QUOTES.length)]
             }
           ];
+          if (prefs.prayersEnabled && prefs.prayerTimes) {
+            PRAYERS.forEach(p => {
+              checks.push({
+                key: `prayer-${p.id}-${today}`,
+                enabled: true,
+                time: prefs.prayerTimes[p.id] || p.defaultTime,
+                title: `حان موعد ${p.name}`,
+                body: 'أقم صلاتك وسجّلها في تطبيق ارتقِ.'
+              });
+            });
+          }
 
           checks.forEach(item => {
             if (item.enabled && item.time === hhmm && !prefs.lastTriggered[item.key]) {
@@ -2001,7 +2127,7 @@
         document.getElementById('btn-enable-notifications').addEventListener('click', async () => {
           state.notificationPrefs.enabled = true;
           const nativeOk = await syncNativeAndroidNotifications();
-          if (nativeOk) { showToast('تم تفعيل إشعارات الأندرويد!', 'ستصلك التذكيرات يومياً حتى والتطبيق مغلق.', 'emerald'); saveState(); renderAll(); return; }
+          if (nativeOk) { showToast('تم تفعيل إشعارات الأندرويد!', 'ستصلك التذكيرات والصلوات يومياً حتى والتطبيق مغلق.', 'emerald'); saveState(); renderAll(); return; }
           try {
             if ('Notification' in window) {
               const res = await Notification.requestPermission();
@@ -2097,6 +2223,39 @@
           closeMasteryModal();
           showToast(`بدأت الدورة رقم ${state.cycleNumber}`, 'انطلاقة جديدة نحو القمة!', 'orange');
         });
+        document.getElementById('dash-prayers-grid').addEventListener('click', e => {
+          const btn = e.target.closest('[data-prayer-id]');
+          if (!btn) return;
+          const pid = btn.dataset.prayerId;
+          const p = PRAYERS.find(x => x.id === pid);
+          if (!p) return;
+          const wasDone = !!state.prayers[pid];
+          state.prayers[pid] = !wasDone;
+          addPoints(!wasDone ? p.points : -p.points, !wasDone ? `تقبل الله! أتممت ${p.name}.` : null);
+
+          const all5 = PRAYERS.every(x => !!state.prayers[x.id]);
+          if (all5 && !state.prayersBonusAwarded) {
+            state.prayersBonusAwarded = true;
+            addPoints(25, 'مكافأة إتمام الصلوات الخمس كاملة!');
+            fireConfetti(false);
+          }
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById('enable-time-prayers').addEventListener('change', e => {
+          state.notificationPrefs.prayersEnabled = e.target.checked;
+          saveState();
+          syncNativeAndroidNotifications();
+        });
+        PRAYERS.forEach(p => {
+          document.getElementById(`time-prayer-${p.id}`).addEventListener('change', e => {
+            if (!state.notificationPrefs.prayerTimes) state.notificationPrefs.prayerTimes = {};
+            state.notificationPrefs.prayerTimes[p.id] = e.target.value;
+            saveState();
+            syncNativeAndroidNotifications();
+          });
+        });
       }
 
       function toggleChessPlayed() {
@@ -2132,6 +2291,7 @@
       updateTimerUI();
       renderAll();
       startNotificationWatcher();
+      if (state.notificationPrefs.enabled) { syncNativeAndroidNotifications(); }
       if (window.lucide) lucide.createIcons();
     })();
   </script>

@@ -22,6 +22,19 @@ jobs:
           npm install
           npx cap add android
           npx cap sync android
+      - name: Add Android Notification & Exact Alarm Permissions
+        run: |
+          python3 - << 'PY'
+          p = 'android/app/src/main/AndroidManifest.xml'
+          s = open(p).read()
+          perms = """    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />"""
+          if 'POST_NOTIFICATIONS' not in s:
+              s = s.replace('<application', perms + '\n    <application', 1)
+              open(p, 'w').write(s)
+          PY
       - name: Build Debug APK
         run: |
           cd android
